@@ -15,6 +15,13 @@ from langgraph.config import get_stream_writer
 
 load_dotenv()
 
+llm = ChatOpenAI(
+    model="deepseek-flash",
+    base_url="https://api.deepseek.com",
+    api_key=os.environ["DEEPSEEK_API_KEY"],
+    extra_body={"thinking": {"type": "disabled"}},
+)
+
 PROJECT_DIR = Path(__file__).resolve().parent
 
 with (PROJECT_DIR / "agents.yaml").open(encoding="utf-8") as stream:
@@ -52,26 +59,28 @@ class SimulationSpecification(BaseModel):
     output_requirements: str
 
 
-agent_input_classifier = ChatOpenAI(model="gpt-5.2-2025-12-11").with_structured_output(SimulationSpecification)
+agent_input_classifier = llm.with_structured_output(
+    SimulationSpecification, method="function_calling"
+)
 input_classifier_prompt = SystemMessage(prompts_agents["input_classifier"]["goal"] +
                                         prompts_agents["input_classifier"]["backstory"])
 
-agent_code_builder = ChatOpenAI(model="gpt-5.2-2025-12-11").with_structured_output(code)
+agent_code_builder = llm.with_structured_output(code, method="function_calling")
 agent_code_prompt = SystemMessage(prompts_agents["code_builder"]["goal"] +
                                   prompts_agents["code_builder"]["backstory"])
 
-agent_subsystem_designer = ChatOpenAI(model="gpt-5.2-2025-12-11")
+agent_subsystem_designer = llm
 subsystem_prompt = SystemMessage(prompts_agents["subsystem_designer"]["goal"] +
                                 prompts_agents["subsystem_designer"]["backstory"])
-agent_model_assembler = ChatOpenAI(model="gpt-5.2-2025-12-11").with_structured_output(code)
+agent_model_assembler = llm.with_structured_output(code, method="function_calling")
 assembly_prompt = SystemMessage(prompts_agents["model_assembler"]["goal"] +
                                prompts_agents["model_assembler"]["backstory"])
 
-agent_error_diagnoser = ChatOpenAI(model="gpt-5.2-2025-12-11")
+agent_error_diagnoser = llm
 agent_error_prompt = SystemMessage(prompts_agents["Error_diagnosis"]["goal"] +
                                    prompts_agents["Error_diagnosis"]["backstory"])
 
-agent_insighter = ChatOpenAI(model="gpt-5-nano")
+agent_insighter = llm
 insighter_prompt = SystemMessage(prompts_agents["MechanicalInsight"]["goal"] +
                                  prompts_agents["MechanicalInsight"]["backstory"])
 
