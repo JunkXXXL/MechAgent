@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from typing_extensions import Literal
-from langchain_openai import ChatOpenAI
+from langchain_ollama import ChatOllama
 from langchain.messages import SystemMessage, HumanMessage, AIMessage
 import os
 from pathlib import Path
@@ -14,6 +14,11 @@ from dotenv import load_dotenv
 from langgraph.config import get_stream_writer
 
 load_dotenv()
+
+llm = ChatOllama(
+    model=os.environ["OLLAMA_MODEL"],
+    base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+)
 
 PROJECT_DIR = Path(__file__).resolve().parent
 
@@ -52,26 +57,26 @@ class SimulationSpecification(BaseModel):
     output_requirements: str
 
 
-agent_input_classifier = ChatOpenAI(model="gpt-5.2-2025-12-11").with_structured_output(SimulationSpecification)
+agent_input_classifier = llm.with_structured_output(SimulationSpecification, method="json_schema")
 input_classifier_prompt = SystemMessage(prompts_agents["input_classifier"]["goal"] +
                                         prompts_agents["input_classifier"]["backstory"])
 
-agent_code_builder = ChatOpenAI(model="gpt-5.2-2025-12-11").with_structured_output(code)
+agent_code_builder = llm.with_structured_output(code, method="json_schema")
 agent_code_prompt = SystemMessage(prompts_agents["code_builder"]["goal"] +
                                   prompts_agents["code_builder"]["backstory"])
 
-agent_subsystem_designer = ChatOpenAI(model="gpt-5.2-2025-12-11")
+agent_subsystem_designer = llm
 subsystem_prompt = SystemMessage(prompts_agents["subsystem_designer"]["goal"] +
                                 prompts_agents["subsystem_designer"]["backstory"])
-agent_model_assembler = ChatOpenAI(model="gpt-5.2-2025-12-11").with_structured_output(code)
+agent_model_assembler = llm.with_structured_output(code, method="json_schema")
 assembly_prompt = SystemMessage(prompts_agents["model_assembler"]["goal"] +
                                prompts_agents["model_assembler"]["backstory"])
 
-agent_error_diagnoser = ChatOpenAI(model="gpt-5.2-2025-12-11")
+agent_error_diagnoser = llm
 agent_error_prompt = SystemMessage(prompts_agents["Error_diagnosis"]["goal"] +
                                    prompts_agents["Error_diagnosis"]["backstory"])
 
-agent_insighter = ChatOpenAI(model="gpt-5-nano")
+agent_insighter = llm
 insighter_prompt = SystemMessage(prompts_agents["MechanicalInsight"]["goal"] +
                                  prompts_agents["MechanicalInsight"]["backstory"])
 
